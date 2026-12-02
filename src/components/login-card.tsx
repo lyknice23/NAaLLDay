@@ -230,6 +230,13 @@ export function LoginCard() {
       <Link to="/help" className="mt-6 text-sm text-primary underline-offset-4 hover:underline">
         Need treatment now? Find a rehab with SAMHSA
       </Link>
+      <p className="mt-2 text-sm text-muted">
+        Want to leave?{" "}
+        <Link to="/delete-account" className="text-primary underline-offset-4 hover:underline">
+          Delete your account
+        </Link>
+        .
+      </p>
       <p className="mt-8 text-sm leading-relaxed text-muted">
         Independent tool for people who want Narcotics Anonymous style meetings online. Not
         affiliated with Narcotics Anonymous World Services.

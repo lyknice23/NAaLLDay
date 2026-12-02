@@ -239,11 +239,13 @@ function PrivacyPage() {
               provider, in our email delivery records, or with anyone you forward it to.
             </p>
             <p>
-              If you delete content or ask us to delete your account, we will remove it from the
-              active service, but some information may remain in backups for a limited period, in
-              records we must keep by law, or in copies other people made. Chat messages and shared
-              achievements may also remain visible to other participants or users after you delete
-              your account.
+              You can delete your account yourself from Account settings; it takes effect
+              immediately and removes your profile, journal, clean date, milestones, sponsor posts,
+              comments, sign-ups, attendance records, and sign-in from the active service. We keep
+              one thing on purpose: a record of attendance-verification letters already issued, so
+              that a letter in someone’s hands still verifies at its reference. Some information may
+              also remain in backups for a limited period, in records we must keep by law, in our
+              email delivery records, or in copies other people made.
             </p>
           </Section>
 
@@ -266,8 +268,10 @@ function PrivacyPage() {
               you need help with an attendance record or a letter that was already sent.
             </p>
             <p>
-              To request access to, correction of, export of, or deletion of your personal
-              information, email{" "}
+              To delete your account, open{" "}
+              <strong className="text-fg">Account settings</strong> and choose “Delete your
+              account.” You do not need to contact us. To request access to, correction of, or
+              export of your personal information, email{" "}
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="text-primary underline-offset-4 hover:underline"
@@ -286,7 +290,8 @@ function PrivacyPage() {
             </p>
             <p>
               We send transactional email for verification and password reset. We do not send
-              marketing email. Account deletion requests can be sent to the same support address.
+              marketing email. If you cannot sign in to delete your account, or need help with a
+              request, write to the same support address.
             </p>
           </Section>
 
@@ -343,6 +348,9 @@ function PrivacyPage() {
           </Link>
           <Link to="/help" className="hover:text-fg">
             Find help
+          </Link>
+          <Link to="/delete-account" className="hover:text-fg">
+            Delete your account
           </Link>
           <Link to="/login" className="hover:text-fg">
             Sign in

@@ -119,15 +119,17 @@ function TermsOfServicePage() {
               or create an account to evade a suspension.
             </p>
             <p>
-              You may request deletion of your account by emailing{" "}
+              You can delete your account at any time from Account settings in the app; deletion
+              takes effect immediately and removes your profile and the data tied to it. You can
+              also email{" "}
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="text-primary underline-offset-4 hover:underline"
               >
                 {CONTACT_EMAIL}
-              </a>
-              . Some information may remain in backups, legal records, or content other people have
-              already seen or copied.
+              </a>{" "}
+              for help with deletion or with a copy of your information. Some information may remain
+              in backups, legal records, or content other people have already seen or copied.
             </p>
           </Section>
 
@@ -391,6 +393,9 @@ function TermsOfServicePage() {
           </Link>
           <Link to="/help" className="hover:text-fg">
             Find help
+          </Link>
+          <Link to="/delete-account" className="hover:text-fg">
+            Delete your account
           </Link>
           <Link to="/login" className="hover:text-fg">
             Sign in

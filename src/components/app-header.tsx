@@ -34,6 +34,9 @@ export function AppHeader({ profile }: { profile: Profile }) {
             Alerts
             {unread > 0 ? <span className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-fg">{unread}</span> : null}
           </Link>
+          <Link to="/settings" className="rounded-lg px-3 py-2 text-sm text-muted hover:text-fg">
+            Account
+          </Link>
           <span className="text-sm text-fg">
             {profile.displayName}
             <span className="text-muted">

@@ -5,6 +5,10 @@ import { useOnboarding } from "@/lib/use-onboarding";
 
 function isPublicPath(pathname: string): boolean {
   return (
+    // Account management stays reachable before onboarding finishes: a store
+    // requirement is that a signed-in member can always delete their account.
+    pathname === "/settings" ||
+    pathname === "/delete-account" ||
     pathname === "/login" ||
     pathname === "/verify-email" ||
     pathname === "/forgot-password" ||
