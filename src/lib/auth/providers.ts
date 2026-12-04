@@ -2,9 +2,10 @@
  * The identity providers this app offers for sign-in.
  *
  * Two modes:
- *   - **Direct** (`VITE_AUTH_MODE=direct` + `GOOGLE_*` / `X_*` env vars): the
- *     app talks to Google and X itself. This is what production uses on the
- *     custom domain, where the shared Grok broker client cannot be used.
+ *   - **Direct** (`VITE_AUTH_MODE=direct` + `GOOGLE_*` / `X_*` / `APPLE_*`
+ *     env vars): the app talks to Google, X and Apple itself. This is what
+ *     production uses on the custom domain, where the shared Grok broker client
+ *     cannot be used.
  *   - **Broker** (default): the app federates to the shared Grok auth broker,
  *     which holds the upstream secrets. Used by the live preview and as the
  *     fallback when direct credentials are not configured.
@@ -44,6 +45,10 @@ export const GROK_PROVIDERS: readonly GrokProvider[] = [
 
 /** Direct providers, enabled by `VITE_AUTH_MODE=direct` on a deployed origin. */
 export const DIRECT_PROVIDERS: readonly DirectProvider[] = [
+  // Apple first: App Store guideline 4.8 wants it offered wherever another
+  // third-party sign-in is, at least as prominently. The login page drops it
+  // unless the server actually holds Apple credentials.
+  { providerId: "apple", label: "Apple", kind: "social" },
   { providerId: "google", label: "Google", kind: "social" },
   { providerId: "twitter", label: "X", kind: "social" },
 ];

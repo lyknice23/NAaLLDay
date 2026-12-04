@@ -65,8 +65,9 @@ function PrivacyPage() {
             <p>
               <strong className="text-fg">Account and identity information.</strong> When you
               create an account, we collect your email address and a password. Passwords are stored
-              only as a one-way hash. If you sign in with Google or X, we receive your account ID,
-              email address, name, and profile image from that provider. We also store your email
+              only as a one-way hash. If you sign in with Google, X, or Apple, we receive your
+              account ID, email address, name, and profile image from that provider (Apple may give
+              us a private relay address instead of your real email). We also store your email
               verification status, sessions, the dates you accepted our Terms of Service and Privacy
               Policy, and records of attendance-verification letters you request.
             </p>
@@ -112,6 +113,12 @@ function PrivacyPage() {
               verification, and any messages you send to support. Like most websites, we receive technical information such as your IP
               address, browser and device type, pages requested, and timestamps. We use essential
               cookies and browser storage to keep you signed in and to operate the app.
+            </p>
+            <p>
+              <strong className="text-fg">Reports and blocks.</strong> When you report content or
+              block a member, we store who reported what, the reason, and any details you add, plus
+              the block itself. The person you reported or blocked is not told. A report is visible
+              only to the person who reviews it.
             </p>
             <p>
               <strong className="text-fg">Sensitive information.</strong> Your clean date, journal
@@ -194,8 +201,8 @@ function PrivacyPage() {
                 which means Google receives the network request needed to load them.
               </li>
               <li>
-                <strong className="text-fg">Google and X</strong> handle sign-in when you choose
-                those providers, under their own privacy policies.
+                <strong className="text-fg">Google, X, and Apple</strong> handle sign-in when you
+                choose those providers, under their own privacy policies.
               </li>
             </ul>
             <p>

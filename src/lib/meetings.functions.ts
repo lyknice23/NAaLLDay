@@ -57,6 +57,7 @@ export type SponsorPost = {
 
 export type SponsorComment = {
   id: string;
+  userId: string;
   displayName: string;
   body: string;
   mine: boolean;
@@ -592,9 +593,25 @@ export const listSponsors = createServerFn({ method: "GET" })
       comment_count: number;
     }>`
       select s.user_id, p.display_name, s.kind, s.clean_time, s.note, s.years_clean, s.window_start,
-             (select count(*)::int from sponsor_comments c where c.sponsor_user_id = s.user_id) as comment_count
+             (
+               select count(*)::int from sponsor_comments c
+               where c.sponsor_user_id = s.user_id
+                 and not exists (
+                   select 1 from moderation_removals r
+                   where r.target_kind = 'sponsor_comment' and r.target_id = c.id
+                 )
+             ) as comment_count
       from sponsors s
       join profiles p on p.user_id = s.user_id
+      where not exists (
+        select 1 from blocks b
+        where (b.blocker_id = ${context.userId} and b.blocked_id = s.user_id)
+           or (b.blocker_id = s.user_id and b.blocked_id = ${context.userId})
+      )
+        and not exists (
+          select 1 from moderation_removals r
+          where r.target_id = s.user_id and r.target_kind in ('member', 'sponsor_post')
+        )
       order by s.created_at desc
       limit 100
     `;
@@ -629,11 +646,22 @@ export const listSponsorComments = createServerFn({ method: "GET" })
       from sponsor_comments c
       join profiles p on p.user_id = c.author_id
       where c.sponsor_user_id = ${data.postUserId}
+        and not exists (
+          select 1 from blocks b
+          where (b.blocker_id = ${context.userId} and b.blocked_id = c.author_id)
+             or (b.blocker_id = c.author_id and b.blocked_id = ${context.userId})
+        )
+        and not exists (
+          select 1 from moderation_removals r
+          where (r.target_kind = 'sponsor_comment' and r.target_id = c.id)
+             or (r.target_kind = 'member' and r.target_id = c.author_id)
+        )
       order by c.created_at asc
       limit 200
     `;
     return rows.map((row) => ({
       id: row.id,
+      userId: row.author_id,
       displayName: row.display_name,
       body: row.body,
       mine: row.author_id === context.userId,
@@ -660,6 +688,16 @@ export const addSponsorComment = createServerFn({ method: "POST" })
       select user_id from sponsors where user_id = ${data.postUserId}
     `;
     if (!posts[0]) return { ok: false as const, error: "That post is no longer here." };
+    const blocked = await sql<{ blocked: boolean }>`
+      select exists (
+        select 1 from blocks
+        where (blocker_id = ${context.userId} and blocked_id = ${data.postUserId})
+           or (blocker_id = ${data.postUserId} and blocked_id = ${context.userId})
+      ) as blocked
+    `;
+    if (blocked[0]?.blocked) {
+      return { ok: false as const, error: "You cannot comment on this post." };
+    }
     const profiles = await sql<{ user_id: string }>`
       select user_id from profiles where user_id = ${context.userId}
     `;
@@ -778,7 +816,12 @@ export const listSponsorChats = createServerFn({ method: "GET" })
       join profiles sk on sk.user_id = c.seeker_id
       left join sponsors s on s.user_id = c.sponsor_id
       left join clean_journals cj on cj.user_id = c.sponsor_id
-      where c.sponsor_id = ${context.userId} or c.seeker_id = ${context.userId}
+      where (c.sponsor_id = ${context.userId} or c.seeker_id = ${context.userId})
+        and not exists (
+          select 1 from blocks b
+          where (b.blocker_id = c.sponsor_id and b.blocked_id = c.seeker_id)
+             or (b.blocker_id = c.seeker_id and b.blocked_id = c.sponsor_id)
+        )
       order by c.created_at desc
     `;
     return rows.map((row) => {
@@ -802,6 +845,16 @@ async function createSponsorConnection(userId: string, postUserId: string) {
     select user_id from profiles where user_id = ${userId}
   `;
   if (!profiles[0]) return { ok: false as const, error: "Set up your name first." };
+  const blocked = await sql<{ blocked: boolean }>`
+    select exists (
+      select 1 from blocks
+      where (blocker_id = ${userId} and blocked_id = ${postUserId})
+         or (blocker_id = ${postUserId} and blocked_id = ${userId})
+    ) as blocked
+  `;
+  if (blocked[0]?.blocked) {
+    return { ok: false as const, error: "This connection is not available." };
+  }
 
   const sponsors = await sql<{
     kind: "seeking" | "offering";
@@ -888,6 +941,11 @@ export const getSponsorChat = createServerFn({ method: "GET" })
       left join clean_journals cj on cj.user_id = c.sponsor_id
       where c.id = ${data.id}
         and (c.sponsor_id = ${context.userId} or c.seeker_id = ${context.userId})
+        and not exists (
+          select 1 from blocks b
+          where (b.blocker_id = c.sponsor_id and b.blocked_id = c.seeker_id)
+             or (b.blocker_id = c.seeker_id and b.blocked_id = c.sponsor_id)
+        )
     `;
     const row = rows[0];
     if (!row) return null;
@@ -1145,6 +1203,16 @@ export const listMessages = createServerFn({ method: "GET" })
       from room_messages m
       join profiles p on p.user_id = m.user_id
       where m.meeting_id = ${data.meetingId}
+        and not exists (
+          select 1 from blocks b
+          where (b.blocker_id = ${context.userId} and b.blocked_id = m.user_id)
+             or (b.blocker_id = m.user_id and b.blocked_id = ${context.userId})
+        )
+        and not exists (
+          select 1 from moderation_removals r
+          where (r.target_kind = 'room_message' and r.target_id = m.id)
+             or (r.target_kind = 'member' and r.target_id = m.user_id)
+        )
       order by m.created_at asc
       limit 200
     `;

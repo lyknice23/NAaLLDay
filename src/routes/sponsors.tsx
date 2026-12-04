@@ -22,6 +22,7 @@ import {
   type SponsorComment,
   type SponsorPost,
 } from "@/lib/meetings.functions";
+import { SafetyActions } from "@/components/safety-actions";
 
 export const Route = createFileRoute("/sponsors")({ component: SponsorsPage });
 
@@ -395,6 +396,18 @@ function SponsorsPage() {
                     >
                       Comments{post.commentCount > 0 ? ` (${post.commentCount})` : ""}
                     </button>
+                    {!post.mine && (
+                      <span className="inline-flex h-11 items-center">
+                        <SafetyActions
+                          kind="sponsor_post"
+                          targetId={post.userId}
+                          userId={post.userId}
+                          name={post.displayName}
+                          compact
+                          onBlocked={() => void refreshBoard()}
+                        />
+                      </span>
+                    )}
                   </div>
 
                   {showingComments && (
@@ -414,6 +427,18 @@ function SponsorsPage() {
                                 {comment.mine ? " · you" : ""}
                               </p>
                               <p className="mt-0.5 text-sm text-fg">{comment.body}</p>
+                              {!comment.mine && (
+                                <div className="mt-1">
+                                  <SafetyActions
+                                    kind="sponsor_comment"
+                                    targetId={comment.id}
+                                    userId={comment.userId}
+                                    name={comment.displayName}
+                                    compact
+                                    onBlocked={() => void loadComments(post.userId)}
+                                  />
+                                </div>
+                              )}
                             </li>
                           ))}
                         </ul>

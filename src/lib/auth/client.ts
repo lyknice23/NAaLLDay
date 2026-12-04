@@ -40,7 +40,7 @@ export const authEnabled = import.meta.env.VITE_AUTH_ENABLED !== "false";
 /**
  * The providers to render sign-in buttons for.
  *
- * `VITE_AUTH_MODE=direct` switches production to app-owned Google/X OAuth;
+ * `VITE_AUTH_MODE=direct` switches production to app-owned Google/X/Apple OAuth;
  * otherwise the Grok broker (used by live preview) stays in charge.
  */
 const directAuthMode = import.meta.env.VITE_AUTH_MODE === "direct";

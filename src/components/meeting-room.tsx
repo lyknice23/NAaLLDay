@@ -29,6 +29,7 @@ import {
   type RoomAccess,
   type RoomState,
 } from "@/lib/meetings.functions";
+import { SafetyActions } from "@/components/safety-actions";
 
 const GUIDE = [
   "Open with a moment of silence, then the Serenity Prayer in the we form.",
@@ -307,9 +308,20 @@ export function MeetingRoom({
           {!privateWith && peers.length > 0 && (
             <ul className="max-h-28 overflow-y-auto border-b border-border px-4 py-2 text-sm text-muted">
               {peers.map((peer) => (
-                <li key={peer.userId} className="truncate py-0.5">
-                  {peer.displayName}
-                  {peer.userId === selfId ? " (you)" : ""}
+                <li key={peer.userId} className="flex items-center justify-between gap-2 py-0.5">
+                  <span className="truncate">
+                    {peer.displayName}
+                    {peer.userId === selfId ? " (you)" : ""}
+                  </span>
+                  {peer.userId !== selfId && (
+                    <SafetyActions
+                      kind="member"
+                      targetId={peer.userId}
+                      userId={peer.userId}
+                      name={peer.displayName}
+                      compact
+                    />
+                  )}
                 </li>
               ))}
             </ul>
@@ -319,6 +331,18 @@ export function MeetingRoom({
               <li key={message.id}>
                 <p className="text-xs text-muted">{message.displayName}</p>
                 <p className="text-sm text-fg">{message.body}</p>
+                {message.userId !== selfId && (
+                  <SafetyActions
+                    kind="room_message"
+                    targetId={message.id}
+                    userId={message.userId}
+                    name={message.displayName}
+                    compact
+                    onBlocked={() => {
+                      void listMessages({ data: { meetingId: meeting.id } }).then(setMessages);
+                    }}
+                  />
+                )}
               </li>
             ))}
             {messages.length === 0 && (

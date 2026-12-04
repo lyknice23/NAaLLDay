@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AUTH_PROVIDERS, authClient, keepLocalSessionToken, signIn } from "@/lib/auth/client";
+import { getAuthProviderAvailability } from "@/lib/auth/providers.functions";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { onboardingPath } from "@/lib/onboarding";
 import { getOnboardingState, requestEmailCode } from "@/lib/onboarding.functions";
@@ -25,6 +26,30 @@ export function LoginCard() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [providerPending, setProviderPending] = useState<string | null>(null);
+
+  // Apple is offered only once the server holds its OAuth credentials, so an
+  // unconfigured deploy never renders a button that cannot complete a sign-in.
+  const [appleAvailable, setAppleAvailable] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void getAuthProviderAvailability()
+      .then((availability) => {
+        if (!cancelled) setAppleAvailable(availability.apple);
+      })
+      .catch(() => {
+        /* keep the provider list we already have */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const providers = useMemo(
+    () =>
+      AUTH_PROVIDERS.filter(
+        (provider) => provider.providerId !== "apple" || appleAvailable,
+      ),
+    [appleAvailable],
+  );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -204,7 +229,7 @@ export function LoginCard() {
         <span className="h-px flex-1 bg-border" />
       </div>
       <div className="mt-4 flex flex-col gap-2">
-        {AUTH_PROVIDERS.map((provider) => (
+        {providers.map((provider) => (
           <button
             key={provider.providerId}
             type="button"

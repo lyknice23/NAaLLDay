@@ -6,6 +6,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { cleanTimeLabel } from "@/lib/onboarding";
 import { getMe, type Profile } from "@/lib/meetings.functions";
 import { listCommunityCleanTimes, type CommunityCleanTime } from "@/lib/journal.functions";
+import { SafetyActions } from "@/components/safety-actions";
 
 export const Route = createFileRoute("/community")({ component: CommunityPage });
 
@@ -128,12 +129,30 @@ function CommunityPage() {
                   </p>
                 </div>
               </div>
-              <p className="shrink-0 sm:text-right">
-                <span className="font-display text-2xl text-primary">
-                  {entry.cleanDays === 0 ? "Today" : cleanTimeLabel(entry.cleanDays)}
-                </span>
-                <span className="block text-xs text-muted">clean</span>
-              </p>
+              <div className="shrink-0 sm:text-right">
+                <p>
+                  <span className="font-display text-2xl text-primary">
+                    {entry.cleanDays === 0 ? "Today" : cleanTimeLabel(entry.cleanDays)}
+                  </span>
+                  <span className="block text-xs text-muted">clean</span>
+                </p>
+                {!entry.mine && (
+                  <div className="mt-1">
+                    <SafetyActions
+                      kind="member"
+                      targetId={entry.userId}
+                      userId={entry.userId}
+                      name={entry.displayName}
+                      compact
+                      onBlocked={() =>
+                        setEntries(
+                          (current) => current?.filter((row) => row.userId !== entry.userId) ?? null,
+                        )
+                      }
+                    />
+                  </div>
+                )}
+              </div>
             </li>
           ))}
         </ul>

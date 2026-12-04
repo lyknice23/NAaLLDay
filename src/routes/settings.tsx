@@ -6,6 +6,7 @@ import { signOut } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { DELETE_ACCOUNT_CONFIRMATION, deleteMyAccount } from "@/lib/account.functions";
 import { getMe, type Profile } from "@/lib/meetings.functions";
+import { listBlocked, unblockMember } from "@/lib/moderation.functions";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -99,9 +100,63 @@ function SettingsPage() {
           </p>
         )}
 
+        <BlockedMembers />
         <DeleteAccount />
       </main>
     </div>
+  );
+}
+
+function BlockedMembers() {
+  const [rows, setRows] = useState<{ userId: string; displayName: string }[] | null>(null);
+  const [busy, setBusy] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    listBlocked()
+      .then((blocked) => {
+        if (!cancelled) setRows(blocked);
+      })
+      .catch(() => {
+        if (!cancelled) setRows([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function unblock(userId: string) {
+    setBusy(userId);
+    void unblockMember({ data: { userId } })
+      .then(() => setRows((current) => current?.filter((row) => row.userId !== userId) ?? []))
+      .finally(() => setBusy(""));
+  }
+
+  if (!rows || rows.length === 0) return null;
+
+  return (
+    <section className="mt-8 rounded-xl border border-border bg-surface p-5">
+      <h2 className="font-display text-2xl text-fg">Blocked members</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
+        Their posts, comments, and chats are hidden from you. Blocking never tells the other person,
+        and you can undo it here.
+      </p>
+      <ul className="mt-3 divide-y divide-border">
+        {rows.map((row) => (
+          <li key={row.userId} className="flex items-center justify-between gap-3 py-2">
+            <span className="truncate text-sm text-fg">{row.displayName}</span>
+            <button
+              type="button"
+              disabled={busy === row.userId}
+              onClick={() => unblock(row.userId)}
+              className="h-11 shrink-0 rounded-lg border border-border px-4 text-sm font-semibold text-fg disabled:opacity-60"
+            >
+              Unblock
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

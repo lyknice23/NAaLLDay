@@ -155,6 +155,15 @@ export const listCommunityCleanTimes = createServerFn({ method: "GET" })
       from clean_journals cj
       join profiles p on p.user_id = cj.user_id
       where cj.shared = true
+        and not exists (
+          select 1 from blocks b
+          where (b.blocker_id = ${context.userId} and b.blocked_id = cj.user_id)
+             or (b.blocker_id = cj.user_id and b.blocked_id = ${context.userId})
+        )
+        and not exists (
+          select 1 from moderation_removals r
+          where r.target_kind = 'member' and r.target_id = cj.user_id
+        )
       order by p.display_name asc
       limit 200
     `;

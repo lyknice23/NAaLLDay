@@ -121,6 +121,7 @@ verification code is printed in the server log and shown on screen.
 | `DATABASE_URL`      | No         | Postgres connection string. Without it the app uses an in-memory PGlite database, which resets when the server restarts.           |
 | `VITE_AUTH_ENABLED` | No         | `"true"` (the default) requires sign-in. Set `"false"` only for a local demo user with no auth.                                    |
 | `BETTER_AUTH_URL`   | Deploy     | Public origin of the app, for example `https://www.alldayna.xyz`. Injected by the deployer. Verification links in attendance letters use it; without it, preview and local development use the request's own origin. |
+| `MODERATOR_EMAILS`  | Moderation | Comma-separated account emails allowed to open `/moderation` and review reports. Without it the queue is closed to everyone and reports still collect. |
 | `RESEND_API_KEY`    | Production | Sends sign-up verification, password-reset, and attendance-verification emails. Without it, local development shows the verification code or letter in the app instead. |
 | `EMAIL_FROM`        | No         | Verified sender for Resend, for example `ALL DAY NA <hello@yourdomain.com>`. Defaults to Resend's onboarding sender.               |
 | `LIVEKIT_URL`       | Video      | LiveKit Cloud WebSocket URL, for example `wss://your-project.livekit.cloud`.                                                        |

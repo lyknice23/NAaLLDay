@@ -36,6 +36,7 @@ import { getCookie } from "@tanstack/react-start/server";
 import { randomBytes } from "node:crypto";
 import { Pool } from "pg";
 import { ensureDbReady, getPglite } from "../db";
+import { appleClientId, appleClientSecret, appleSignInConfigured } from "./apple.server";
 import { emailAndPasswordEnabled, emailAndPasswordOptions } from "./email-password";
 import { GATE_PROVIDER_ID, gateIdentitySessions } from "./gate-session.server";
 import { GROK_PROVIDERS } from "./providers";
@@ -93,6 +94,15 @@ const directOAuthConfigured = Boolean(
   googleClientId && googleClientSecret && xClientId && xClientSecret,
 );
 
+// Sign in with Apple is direct-only (the broker has no Apple upstream) and
+// optional: the login page offers it only when these credentials exist.
+export const appleSignInEnabled = Boolean(directOAuthConfigured && appleSignInConfigured);
+
+// Apple returns through a cross-site form POST (`response_mode=form_post`), and
+// Better Auth's origin check runs on that POST. Without trusting Apple's
+// origin the callback is rejected with FORBIDDEN "Invalid origin".
+const APPLE_CALLBACK_ORIGIN = "https://appleid.apple.com";
+
 /** True when federated sign-in is active (real auth is enforced). */
 export const authConfigured = !authDisabled && Boolean(grokClientId && grokClientSecret);
 
@@ -126,15 +136,19 @@ const baseURL = explicitBaseURL ?? {
 
 // Origins Better Auth accepts on credentialed POSTs (sign-up/sign-in, etc.).
 // Missing entries here surface as FORBIDDEN "Invalid origin".
-const trustedOrigins: string[] = explicitBaseURL
-  ? [explicitBaseURL, ...LOCAL_DEV_ORIGINS]
-  : [
-      // Host wildcards (matched against Origin's host)
-      ...previewAllowedHosts,
-      // Full-origin wildcards (matched against Origin)
-      ...previewAllowedHosts.flatMap((host) => [`https://${host}`, `http://${host}`]),
-      ...LOCAL_DEV_ORIGINS,
-    ];
+const trustedOrigins: string[] = [
+  ...(explicitBaseURL
+    ? [explicitBaseURL, ...LOCAL_DEV_ORIGINS]
+    : [
+        // Host wildcards (matched against Origin's host)
+        ...previewAllowedHosts,
+        // Full-origin wildcards (matched against Origin)
+        ...previewAllowedHosts.flatMap((host) => [`https://${host}`, `http://${host}`]),
+        ...LOCAL_DEV_ORIGINS,
+      ]),
+  // The Apple callback arrives as a cross-site form POST from appleid.apple.com.
+  ...(appleSignInEnabled ? [APPLE_CALLBACK_ORIGIN] : []),
+];
 
 const databaseUrl = env("DATABASE_URL");
 
@@ -170,6 +184,11 @@ type XProfile = {
   };
 };
 
+type AppleProfile = {
+  name?: string;
+  email?: string;
+};
+
 const directSocialProviders = directOAuthConfigured
   ? {
       google: {
@@ -188,6 +207,20 @@ const directSocialProviders = directOAuthConfigured
           image: profile.data.profile_image_url,
         }),
       },
+      // Apple sends the person's name only on the first consent and may use a
+      // private relay email, so the stored name is only a placeholder until
+      // onboarding asks for a display name.
+      ...(appleSignInConfigured
+        ? {
+            apple: {
+              clientId: appleClientId as string,
+              clientSecret: appleClientSecret(),
+              mapProfileToUser: (profile: AppleProfile) => ({
+                name: profile.name?.trim() || profile.email?.split("@")[0] || "Member",
+              }),
+            },
+          }
+        : {}),
     }
   : null;
 
@@ -241,7 +274,7 @@ export const auth = betterAuth({
       enabled: true,
       trustedProviders: [
         ...(directOAuthConfigured
-          ? ["google", "twitter"]
+          ? ["google", "twitter", ...(appleSignInConfigured ? ["apple"] : [])]
           : GROK_PROVIDERS.map((p) => p.providerId)),
         GATE_PROVIDER_ID,
       ],
@@ -275,6 +308,14 @@ export const auth = betterAuth({
       session_data: { name: "__Host-grok-auth.session_data" },
       account_data: { name: "__Host-grok-auth.account_data" },
       dont_remember: { name: "__Host-grok-auth.dont_remember" },
+      // Apple returns with a cross-site form POST, which does not carry a
+      // SameSite=Lax cookie — the OAuth state would then look missing.
+      ...(appleSignInEnabled
+        ? {
+            state: { attributes: { sameSite: "none" as const, secure: true } },
+            oauth_state: { attributes: { sameSite: "none" as const, secure: true } },
+          }
+        : {}),
     },
   },
 

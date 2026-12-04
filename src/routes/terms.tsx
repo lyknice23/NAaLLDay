@@ -151,6 +151,21 @@ function TermsOfServicePage() {
             </p>
           </Section>
 
+          <Section title="5.1 Reporting and blocking">
+            <p>
+              Every sponsor post, comment, chat message, room participant, and Community entry has a
+              Report control, and you can block any member. Reporting sends your reason and any
+              details you add to the person who reviews reports. Blocking hides that member’s posts,
+              comments, chats, and Community entry from you, and stops new private connections
+              between you. Blocking never notifies the other person.
+            </p>
+            <p>
+              We review every report within 24 hours and may remove the content, hide the member
+              from the boards, or close the report if it does not break these rules. You can undo a
+              block at any time in Account settings.
+            </p>
+          </Section>
+
           <Section title="6. Meetings, rooms, and video">
             <p>
               Meetings are peer-led conversations. Leaders are volunteers, not employees or agents of
@@ -261,8 +276,9 @@ function TermsOfServicePage() {
           <Section title="12. Third-party services">
             <p>
               We use service providers such as Vercel for hosting, Neon for our database, LiveKit
-              Cloud for audio and video, Resend for email, and Google Fonts for fonts. If you sign in with Google or X, that provider’s
-              terms and privacy policy also apply to the sign-in. We are not responsible for
+              Cloud for audio and video, Resend for email, and Google Fonts for fonts. If you sign in
+              with Google, X, or Apple, that provider’s terms and privacy policy also apply to the
+              sign-in. We are not responsible for
               third-party websites or services, including the SAMHSA locator or partner offers linked
               from the app.
             </p>
