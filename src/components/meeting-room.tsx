@@ -449,32 +449,35 @@ function LiveKitStage() {
               Waiting for the room…
             </p>
           )}
-          {totalPages > 1 && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-3 flex items-center justify-center gap-1">
-              <button
-                type="button"
-                onClick={prevPage}
-                disabled={page === 0}
-                aria-label="Previous page of people"
-                className="pointer-events-auto grid size-8 place-items-center rounded-full border border-border bg-surface/90 text-fg disabled:opacity-40"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-              <span className="rounded-full border border-border bg-surface/90 px-2 py-1 text-xs text-fg">
-                Page {page + 1} of {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={nextPage}
-                disabled={page >= totalPages - 1}
-                aria-label="Next page of people"
-                className="pointer-events-auto grid size-8 place-items-center rounded-full border border-border bg-surface/90 text-fg disabled:opacity-40"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            </div>
-          )}
         </div>
+        {totalPages > 1 && (
+          <nav
+            aria-label="People pages"
+            className="flex items-center justify-center gap-3 border-t border-border px-2 py-2"
+          >
+            <button
+              type="button"
+              onClick={prevPage}
+              disabled={page === 0}
+              aria-label="Previous page of people"
+              className="grid size-11 place-items-center rounded-full border border-border bg-surface text-fg disabled:opacity-40"
+            >
+              <ChevronLeft className="size-5" />
+            </button>
+            <span aria-live="polite" className="min-w-28 text-center text-sm text-muted">
+              Page {page + 1} of {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={nextPage}
+              disabled={page >= totalPages - 1}
+              aria-label="Next page of people"
+              className="grid size-11 place-items-center rounded-full border border-border bg-surface text-fg disabled:opacity-40"
+            >
+              <ChevronRight className="size-5" />
+            </button>
+          </nav>
+        )}
         <ControlBar controls={{ chat: false, settings: false, leave: false, screenShare: true }} />
       </div>
       <RoomAudioRenderer />
