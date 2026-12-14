@@ -11,6 +11,10 @@ import {
   resolveReport,
   type ReportRow,
 } from "@/lib/moderation.functions";
+import {
+  listPartnerRedemptions,
+  type PartnerRedemptionSummary,
+} from "@/lib/partners.functions";
 
 export const Route = createFileRoute("/moderation")({
   head: () => ({
@@ -27,6 +31,7 @@ function ModerationPage() {
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [moderator, setModerator] = useState<boolean | null>(null);
   const [reports, setReports] = useState<ReportRow[] | null>(null);
+  const [payouts, setPayouts] = useState<PartnerRedemptionSummary[] | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const userId = user?.id;
@@ -46,9 +51,14 @@ function ModerationPage() {
         if (cancelled) return;
         setModerator(result.moderator);
         if (!result.moderator) return;
-        return listReports().then((rows) => {
-          if (!cancelled) setReports(rows ?? []);
-        });
+        return Promise.all([
+          listReports().then((rows) => {
+            if (!cancelled) setReports(rows ?? []);
+          }),
+          listPartnerRedemptions().then((rows) => {
+            if (!cancelled) setPayouts(rows ?? []);
+          }),
+        ]);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -193,6 +203,29 @@ function ModerationPage() {
             </li>
           ))}
         </ul>
+
+        <section className="mt-10">
+          <h2 className="font-display text-2xl text-fg">Partner deals</h2>
+          <p className="mt-1 text-sm text-muted">
+            Codes members claimed. Bill a partner from this count.
+          </p>
+          {payouts === null && <p className="mt-3 text-sm text-muted">Loading counts…</p>}
+          {payouts && (
+            <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-surface px-4">
+              {payouts.map((row) => (
+                <li
+                  key={row.partnerId}
+                  className="flex flex-wrap items-baseline justify-between gap-2 py-3"
+                >
+                  <span className="text-sm text-fg">{row.name}</span>
+                  <span className="text-sm text-muted">
+                    {row.thisMonth} this month · {row.total} total
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </div>
   );

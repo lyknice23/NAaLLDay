@@ -1,4 +1,3 @@
-import { genericOAuthClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { runPreSignInSignOut, runSignOut } from "../../../scripts/sign-out-plan.mjs";
 import { DIRECT_PROVIDERS, GROK_PROVIDERS, type AuthProvider } from "./providers";
@@ -18,7 +17,6 @@ import { DIRECT_PROVIDERS, GROK_PROVIDERS, type AuthProvider } from "./providers
  * the visitor stays signed in.
  */
 export const authClient = createAuthClient({
-  plugins: [genericOAuthClient()],
   fetchOptions: {
     onRequest(ctx) {
       const token = getBearerToken();
@@ -187,8 +185,10 @@ export async function signIn(
     return;
   }
 
-  const { data, error } = await authClient.signIn.oauth2({
-    providerId,
+  // Better Auth 1.7 replaced the generic-OAuth client plugin: every provider
+  // (built-in or generic) now signs in through the standard social endpoint.
+  const { data, error } = await authClient.signIn.social({
+    provider: providerId,
     callbackURL,
     errorCallbackURL,
   });

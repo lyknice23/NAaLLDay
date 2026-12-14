@@ -4,7 +4,12 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { LoginCard } from "@/components/login-card";
 import { AppHeader } from "@/components/app-header";
 import { getMe, type Profile } from "@/lib/meetings.functions";
-import { dealCode, milestoneTitle, MILESTONES, PARTNERS } from "@/lib/journal-catalog";
+import { milestoneTitle, MILESTONES, PARTNERS } from "@/lib/journal-catalog";
+import {
+  getPartnerDeals,
+  redeemPartnerDeal,
+  type PartnerDeal,
+} from "@/lib/partners.functions";
 import {
   getJournal,
   listShared,
@@ -33,6 +38,9 @@ function JournalPage() {
   const [sharePending, setSharePending] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [deals, setDeals] = useState<PartnerDeal[] | null>(null);
+  const [redeeming, setRedeeming] = useState("");
+  const [dealError, setDealError] = useState("");
 
   function load(month: string) {
     setError("");
@@ -61,11 +69,12 @@ function JournalPage() {
   useEffect(() => {
     if (!profile) return;
     let cancelled = false;
-    Promise.all([getJournal({ data: { month: "" } }), listShared()])
-      .then(([next, board]) => {
+    Promise.all([getJournal({ data: { month: "" } }), listShared(), getPartnerDeals()])
+      .then(([next, board, partnerDeals]) => {
         if (cancelled) return;
         setJournal(next);
         setShared(board);
+        setDeals(partnerDeals.deals);
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : "Could not open the journal.");
@@ -134,6 +143,23 @@ function JournalPage() {
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not save that day."))
       .finally(() => setPending(false));
+  }
+
+  function redeem(partnerId: string) {
+    setRedeeming(partnerId);
+    setDealError("");
+    void redeemPartnerDeal({ data: { partnerId } })
+      .then((result) => {
+        if (!result.ok) {
+          setDealError(result.error);
+          return;
+        }
+        setDeals(result.deals);
+      })
+      .catch((err: unknown) =>
+        setDealError(err instanceof Error ? err.message : "Could not open that deal."),
+      )
+      .finally(() => setRedeeming(""));
   }
 
   const [year, monthNumber] = (journal?.month ?? "").split("-").map(Number);
@@ -469,24 +495,48 @@ function JournalPage() {
             <h2 className="font-display text-2xl text-fg">Partner deals</h2>
             <p className="mt-1 text-sm text-muted">Ads from partners keep ALL DAY NA free. A deal opens only after the goal.</p>
           </div>
-          {PARTNERS.map((partner) => {
-            const open = (journal?.daysClean ?? 0) >= partner.days && started;
-            return (
-              <article
-                key={partner.id}
-                className={`rounded-lg border p-4 ${open ? "border-primary bg-surface" : "border-border bg-surface"}`}
-              >
-                <p className="text-xs font-medium tracking-wide text-muted">Ad · {partner.name}</p>
-                <p className="mt-2 text-sm text-fg">{partner.ad}</p>
-                <p className="mt-3 text-sm text-muted">{partner.offer}</p>
-                {open ? (
-                  <p className="mt-2 text-sm font-semibold text-primary">{dealCode(partner.id, partner.days)}</p>
-                ) : (
-                  <p className="mt-2 text-sm text-muted">Opens at {partner.days} days clean.</p>
-                )}
-              </article>
-            );
-          })}
+          {dealError && (
+            <p role="alert" className="text-sm text-danger">
+              {dealError}
+            </p>
+          )}
+          {deals === null && <p className="text-sm text-muted">Loading deals…</p>}
+          {deals?.map((deal) => (
+            <article
+              key={deal.partnerId}
+              className={`rounded-lg border p-4 ${deal.code ? "border-primary bg-surface" : "border-border bg-surface"}`}
+            >
+              <p className="text-xs font-medium tracking-wide text-muted">Ad · {deal.name}</p>
+              <p className="mt-2 text-sm text-fg">{deal.ad}</p>
+              <p className="mt-3 text-sm text-muted">{deal.offer}</p>
+              {deal.code ? (
+                <>
+                  <p className="mt-2 font-mono text-sm font-semibold text-primary">{deal.code}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    Show this code at {deal.name}. It stays on your account.
+                  </p>
+                </>
+              ) : deal.open ? (
+                <button
+                  type="button"
+                  onClick={() => redeem(deal.partnerId)}
+                  disabled={redeeming !== ""}
+                  className="mt-3 h-10 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-fg disabled:opacity-60"
+                >
+                  {redeeming === deal.partnerId ? "Opening…" : "Get my code"}
+                </button>
+              ) : (
+                <p className="mt-2 text-sm text-muted">Opens at {deal.days} days clean.</p>
+              )}
+            </article>
+          ))}
+          <p className="text-xs text-muted">
+            Own a business?{" "}
+            <Link to="/partners" className="text-primary underline-offset-4 hover:underline">
+              Put a deal here
+            </Link>
+            .
+          </p>
         </aside>
       </main>
     </div>

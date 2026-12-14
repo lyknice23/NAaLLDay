@@ -71,7 +71,7 @@ export function milestoneTitle(days: number) {
   return MILESTONES.find((item) => item.days === days)?.title ?? `${days} days`;
 }
 
-export function dealCode(partnerId: string, days: number) {
-  const word = partnerId.split("-")[0]?.toUpperCase() ?? "DEAL";
-  return `${word}-${days}`;
+/** The letters in front of a redemption code, for example HARBOR-7K2M. */
+export function dealPrefix(partnerId: string) {
+  return partnerId.split("-")[0]?.toUpperCase() ?? "DEAL";
 }

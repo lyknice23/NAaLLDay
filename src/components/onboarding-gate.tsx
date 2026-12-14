@@ -14,6 +14,7 @@ function isPublicPath(pathname: string): boolean {
     pathname === "/forgot-password" ||
     pathname === "/reset-password" ||
     pathname === "/help" ||
+    pathname === "/partners" ||
     pathname === "/privacy" ||
     pathname === "/terms" ||
     pathname.startsWith("/onboarding/")

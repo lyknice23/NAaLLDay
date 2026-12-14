@@ -81,6 +81,17 @@ final policy before launch.
 - A treatment locator page linking to
   [SAMHSA's find-help locators](https://www.samhsa.gov/find-help/locators).
 
+### Partner deals
+
+- Partner cards sit beside the journal, marked **Ad**, and open at 7, 30, 90,
+  180, 365, and 730 days clean.
+- Reaching a goal unlocks the card. A member claims it once, and the app issues
+  a code they show at the counter. The code stays on their account.
+- `/partners` is the public page for local businesses: the slots, the prices,
+  and what we do not accept.
+- `/moderation` also shows claimed codes this month and in total, which is the
+  count a partner is billed on.
+
 ## Tech stack
 
 | Area    | Choice                                                        |

@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Loader2 } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import {
   ConnectionStateToast,
   ControlBar,
-  GridLayout,
   LiveKitRoom,
   ParticipantTile,
   RoomAudioRenderer,
   StartAudio,
+  TrackLoop,
   useTracks,
 } from "@livekit/components-react";
 import { Track } from "livekit-client";
@@ -260,8 +260,8 @@ export function MeetingRoom({
             )}
           </div>
           <p className="text-sm text-muted">
-            Everyone in the room can turn on their camera and microphone. Camera and mic stay off until you turn
-            them on in the video controls.
+            Everyone in the room can turn on their camera and microphone. Four people share a page. Swipe the
+            video or use the arrows to see the others. Cameras stay on when you change pages.
           </p>
           {mediaError && <p className="text-sm text-danger">{mediaError}</p>}
           {meeting.mine && !privateWith && (
@@ -380,22 +380,100 @@ export function MeetingRoom({
   );
 }
 
+const PAGE_SIZE = 4;
+
 function LiveKitStage() {
-  const tracks = useTracks(
-    [
-      { source: Track.Source.Camera, withPlaceholder: true },
-      { source: Track.Source.ScreenShare, withPlaceholder: false },
-    ],
+  // One tile per person, so each page holds four people. Screen share takes the
+  // place of the sharer's own camera tile, so the page count does not jump.
+  const cameraTracks = useTracks(
+    [{ source: Track.Source.Camera, withPlaceholder: true }],
     { onlySubscribed: false },
   );
+  const screenTracks = useTracks(
+    [{ source: Track.Source.ScreenShare, withPlaceholder: false }],
+    { onlySubscribed: false },
+  );
+  const tileTracks = useMemo(() => {
+    const screenByParticipant = new Map(screenTracks.map((track) => [track.participant.identity, track]));
+    return cameraTracks.map((track) => screenByParticipant.get(track.participant.identity) ?? track);
+  }, [cameraTracks, screenTracks]);
+
+  const [page, setPage] = useState(0);
+  const totalPages = Math.max(1, Math.ceil(tileTracks.length / PAGE_SIZE));
+
+  const first = page * PAGE_SIZE;
+  const visibleTracks = tileTracks.slice(first, first + PAGE_SIZE);
+  const nextPage = () => setPage((current) => Math.min(current + 1, totalPages - 1));
+  const prevPage = () => setPage((current) => Math.max(current - 1, 0));
+  const touchStart = useRef<number | null>(null);
+
+  useEffect(() => {
+    // A new person joins while you look at the last page: keep the page index valid.
+    const last = Math.max(0, Math.ceil(tileTracks.length / PAGE_SIZE) - 1);
+    setPage((current) => Math.min(current, last));
+  }, [tileTracks.length]);
 
   return (
-    <div className="lk-video-conference h-full">
-      <div className="lk-video-conference-inner">
-        <div className="lk-grid-layout-wrapper">
-          <GridLayout tracks={tracks}>
-            <ParticipantTile />
-          </GridLayout>
+    <div className="lk-video-conference flex h-full flex-col">
+      <div className="lk-video-conference-inner flex min-h-0 flex-1 flex-col">
+        <div
+          className="relative min-h-0 flex-1 p-2"
+          onTouchStart={(event) => {
+            if (event.touches.length === 1) touchStart.current = event.touches[0].clientX;
+          }}
+          onTouchEnd={(event) => {
+            const start = touchStart.current;
+            touchStart.current = null;
+            if (start === null) return;
+            const delta = (event.changedTouches[0]?.clientX ?? start) - start;
+            if (Math.abs(delta) < 40) return;
+            if (delta < 0) nextPage();
+            else prevPage();
+          }}
+        >
+          <div
+            className={`grid h-full gap-2 ${
+              visibleTracks.length === 1
+                ? "grid-cols-1 grid-rows-1"
+                : visibleTracks.length === 2
+                  ? "grid-cols-2 grid-rows-1"
+                  : "grid-cols-2 grid-rows-2"
+            }`}
+          >
+            <TrackLoop tracks={visibleTracks}>
+              <ParticipantTile className="h-full w-full overflow-hidden rounded-lg border border-border bg-bg" />
+            </TrackLoop>
+          </div>
+          {visibleTracks.length === 0 && (
+            <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-muted">
+              Waiting for the room…
+            </p>
+          )}
+          {totalPages > 1 && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-3 flex items-center justify-center gap-1">
+              <button
+                type="button"
+                onClick={prevPage}
+                disabled={page === 0}
+                aria-label="Previous page of people"
+                className="pointer-events-auto grid size-8 place-items-center rounded-full border border-border bg-surface/90 text-fg disabled:opacity-40"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <span className="rounded-full border border-border bg-surface/90 px-2 py-1 text-xs text-fg">
+                Page {page + 1} of {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={nextPage}
+                disabled={page >= totalPages - 1}
+                aria-label="Next page of people"
+                className="pointer-events-auto grid size-8 place-items-center rounded-full border border-border bg-surface/90 text-fg disabled:opacity-40"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </div>
+          )}
         </div>
         <ControlBar controls={{ chat: false, settings: false, leave: false, screenShare: true }} />
       </div>
